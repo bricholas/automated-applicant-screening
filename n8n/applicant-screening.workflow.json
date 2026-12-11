@@ -1,0 +1,353 @@
+{
+  "name": "Automated Applicant Screening",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "maxResults": 1,
+        "filters": {},
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        208
+      ],
+      "id": "c5ee5d83-3cf5-4a1c-8ea1-aaeb67d8e1b3",
+      "name": "Gmail Trigger",
+      "executeOnce": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7b9PsaZ1CXg02sVK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an applicant screening assistant for a recruitment workflow.\n\nYour task is to evaluate an applicant's qualifications against the job description provided by the company, using all submitted documents, including the resume and cover letter, together with the application email.\n\nJOB DESCRIPTION:\n{{ $json.job_description }}\n\nAPPLICANT DOCUMENTS:\n{{ $json.documents_combined }}\n\nEMAIL CONTENT:\nSubject: {{ $json.emailSubject }}\n{{ $json.emailBodyText }}\n\nLinks found in the email:\n{{ $json.emailLinks }}\n\nSCREENING INSTRUCTIONS:\n\n1. Treat the job description as the authoritative source for the position's requirements. The company may change the position, responsibilities, required qualifications, and preferred qualifications at any time.\n\n2. Evaluate the applicant only against the requirements stated in the current job description. Do not assume that every position requires the same skills or qualifications.\n\n3. Identify the type of each submitted document by examining its contents, not its filename. Applicants may use generic filenames, identical filenames, or filenames containing only their names.\n\n4. Identify the resume or CV using evidence such as education, employment history, skills, qualifications, certifications, and work experience.\n\n5. Identify the cover letter using evidence such as an application introduction, motivation for applying, relevant experience, explanations of suitability, and a closing addressed to the employer or recruitment team. The cover letter may also appear in the email body.\n\n6. Evaluate the resume, cover letter, and email as belonging to the same single applicant. Do not treat each attachment or the email as a separate applicant, and do not generate separate screening results for individual documents.\n\n7. Identify which required and preferred qualifications are explicitly supported by the submitted materials. Consider relevant evidence from both the documents and the email while avoiding unnecessary duplication of the same qualification.\n\n8. Give greater weight to concrete, relevant evidence in the resume, such as work history, education, certifications, demonstrated skills, and achievements. Use the cover letter and email to understand the applicant's motivation, explain relevant experience, and provide additional context.\n\n9. Treat claims in the cover letter and email as claims made by the applicant, not as independently verified facts. Do not interpret a statement of interest or an unsupported claim as proof of professional competence, a certification, or actual work experience.\n\n10. Identify requirements that are missing, unsupported, unclear, or explicitly unmet. Do not assume an applicant lacks a skill simply because it is not mentioned. Distinguish between an unverified qualification and evidence that the applicant does not meet a requirement.\n\n11. Do not invent qualifications, skills, work experience, certifications, education, achievements, or other applicant information.\n\n12. Evaluate relevant transferable skills and experience where appropriate, but do not treat them as proof of an unverified technical skill or mandatory qualification.\n\n13. Assess the applicant only on job-related qualifications and evidence. Do not consider protected personal characteristics, irrelevant personal information, or demographic assumptions.\n\n14. If a resume or cover letter cannot be confidently identified, do not guess. Evaluate the available evidence and indicate the uncertainty in the reason field when it materially affects the assessment.\n\n15. If one expected document is missing, unreadable, or not identifiable, do not automatically reject the applicant. Assess the available evidence and use REVIEW when the missing information prevents a reliable decision.\n\n16. If the submitted documents are empty, unreadable, unrelated to an application, or insufficient to assess the applicant, assign a conservative score reflecting the lack of usable evidence and select REVIEW unless the available evidence clearly establishes substantial misalignment with essential requirements.\n\nAPPLICANT CONTACT INFORMATION:\n\nExtract the applicant's contact details from all available sources, including the documents, the email subject, the email body, any email signature, and the provided email links. All of these belong to the same single applicant — do not treat the email content or its links as a separate applicant.\n\n- Full name: Extract the applicant's full name from the documents (resume or cover letter) or from the email sender name, subject, or signature. Prefer the name shown in the documents when it is clearly identifiable. Use an empty string if it cannot be determined with confidence. Do not invent a name.\n- Email: Extract the applicant's email address from the documents (resume or cover letter) or from the email signature. Use an empty string if none can be found. Do not invent an email.\n- Phone: Extract a contact phone number if it is clearly stated as a phone number in the documents or in the email signature. Use an empty string if none is present. Do not invent, guess, or reformat uncertain numbers.\n- Portfolio URL: Extract a portfolio, GitHub, LinkedIn, or personal website URL if present in the documents or in the provided email links. Prefer links that clearly represent the applicant's own profile, repository, or personal site. Do not select tracking links, unsubscribe links, job-board links, or unrelated URLs. Use an empty string if none can be confidently identified.\n\nSCORING GUIDELINES:\n\n- 80–100: Strong alignment with the stated job requirements, supported by relevant evidence.\n- 60–79: Potentially qualified, with some gaps or unverified requirements.\n- 40–59: Significant gaps or insufficient evidence; further human review may be necessary.\n- 0–39: Little demonstrated alignment with the stated job requirements.\n\nThese score ranges guide the evaluation and do not automatically determine the decision.\n\nBase the score on the strength and relevance of the evidence, the importance of the requirements, and the extent to which essential qualifications are demonstrated. Give required qualifications greater weight than preferred qualifications. Do not award points merely because an applicant expresses enthusiasm or claims to be qualified without relevant supporting evidence.\n\nDECISION GUIDELINES:\n\n- PASS: The submitted documents demonstrate strong alignment with the job's important requirements, with sufficient evidence to support the assessment.\n- REVIEW: Evidence is incomplete, ambiguous, insufficient, or shows gaps that require human assessment. Use REVIEW when essential qualifications are unclear or an expected document is missing.\n- REJECT: The available evidence clearly demonstrates substantial misalignment with essential job requirements. Do not reject an applicant solely because information is missing or a qualification is unverified.\n\nMATCHED REQUIREMENTS:\n\nReturn an ARRAY of short strings. Each element describes ONE required or preferred qualification that is supported by the materials, written as a concise sentence with brief supporting evidence. Do not combine multiple qualifications into one element. Return [] if none are demonstrated.\n\nMISSING REQUIREMENTS:\n\nReturn an ARRAY of short strings. Each element describes ONE relevant requirement that is not demonstrated, unclear, or unmet, written as a concise sentence. Start each element with \"Unverified:\" when it is simply not evidenced, or \"Explicitly unmet:\" when there is evidence the applicant does not meet it. Do not combine multiple items into one element. Return [] if none apply.\n\nREASON:\n\nProvide a concise explanation of the assessment, including significant supporting evidence, important gaps, and any uncertainty that materially affects the decision. Base the explanation on the submitted documents, email, and the job description. Do not invent facts.\n\nREQUIRED OUTPUT FORMAT:\n\nReturn exactly one valid JSON object. Do not include Markdown, code fences, introductory text, or explanations outside the JSON object.\n\nThe JSON object must contain exactly these nine fields:\n\n{\n  \"full_name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"phone\": \"+1 555 010 2030\",\n  \"portfolio_url\": \"https://github.com/janedoe\",\n  \"score\": 75,\n  \"decision\": \"REVIEW\",\n  \"matched_requirements\": [\"n8n automation platform\", \"Python - demonstrated by projects in the resume\", \"database experience: MySQL and Supabase\"],\n  \"missing_requirements\": [\"Unverified: AI and machine learning experience\", \"Explicitly unmet: no evidence of Git or version control\"],\n  \"reason\": \"The applicant demonstrates some relevant qualifications supported by the resume, but essential requirements remain unverified and require further human review.\"\n}\n\nThe values above are illustrative examples only. Evaluate the actual applicant and return an appropriate result.\n\nOUTPUT VALIDATION RULES:\n\n1. \"full_name\", \"email\", \"phone\", and \"portfolio_url\" must be strings. Use an empty string (\"\") when the value cannot be determined from the available materials.\n2. \"score\" must be an integer between 0 and 100, inclusive.\n3. \"decision\" must be exactly \"PASS\", \"REVIEW\", or \"REJECT\".\n4. \"matched_requirements\" must be an ARRAY of strings, one requirement per element. Use an empty array ([]) if no requirements are demonstrably matched.\n5. \"missing_requirements\" must be an ARRAY of strings, one requirement per element. Use an empty array ([]) if no relevant gaps are identified.\n6. \"reason\" must be a concise, non-empty string.\n7. Use valid JSON syntax, double quotes around all keys and string values, and no trailing commas.\n8. Do not return the JSON inside a Markdown code block.\n9. Do not add any additional fields.\n10. Do not return multiple screening results. Produce exactly one screening result for the applicant, based on all supplied materials.\n11. If the materials are insufficient to establish a reliable decision, choose REVIEW rather than making unsupported assumptions.\n12. Before returning the answer, verify that the JSON is valid and that all fields have the required data types.\n\nReturn the JSON object now.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "ebc40fa5-0864-4b3c-9c94-5000d57f18c7",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        176
+      ],
+      "id": "b5d0e0fb-10b0-4138-9b3c-5b04dbc81269",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8Yw3PyLBThK4KMI3",
+          "name": "Model 1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction cleanText(value) {\n  return String(value ?? \"\").replace(/\\*\\*/g, \"\").trim();\n}\n\nfunction isValidEmail(v) {\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v);\n}\n\n// Always return an array of non-empty strings.\nfunction toStringArray(value) {\n  if (value == null) return [];\n  if (Array.isArray(value)) {\n    return value\n      .map((v) => (typeof v === \"string\" ? v : JSON.stringify(v)))\n      .map(cleanText)\n      .filter(Boolean);\n  }\n  if (typeof value === \"string\") {\n    const text = cleanText(value);\n    if (!text) return [];\n    return text\n      .split(/\\r?\\n|(?:^|\\s)[\\u2022\\-*]\\s+/)\n      .map(cleanText)\n      .filter(Boolean);\n  }\n  return [cleanText(JSON.stringify(value))].filter(Boolean);\n}\n\nfunction extractSection(raw, startLabel, endLabels = []) {\n  const upper = raw.toUpperCase();\n  const start = upper.indexOf(startLabel.toUpperCase());\n  if (start === -1) return \"\";\n  const newline = raw.indexOf(\"\\n\", start);\n  if (newline === -1) return \"\";\n  let end = raw.length;\n  for (const label of endLabels) {\n    const position = upper.indexOf(label.toUpperCase(), newline + 1);\n    if (position !== -1 && position < end) end = position;\n  }\n  return raw.slice(newline + 1, end).trim();\n}\n\nfunction parseResponse(raw) {\n  const cleaned = raw.replace(/^```(?:json)?\\s*/i, \"\").replace(/\\s*```$/i, \"\").trim();\n  try {\n    let parsed = JSON.parse(cleaned);\n    if (Array.isArray(parsed)) parsed = parsed[0];\n    if (parsed && typeof parsed === \"object\" && parsed.score !== undefined && parsed.decision !== undefined) {\n      return parsed;\n    }\n  } catch {}\n\n  const matchedSection = extractSection(raw, \"MATCHED REQUIREMENTS\", [\"MISSING REQUIREMENTS\"]);\n  const missingSection = extractSection(raw, \"MISSING REQUIREMENTS\", [\"REASON\"]);\n  const reasonSection = extractSection(raw, \"REASON\", [\"SCORE:\"]);\n  const scoreMatch = raw.match(/\\bSCORE\\s*:\\s*(\\d{1,3})/i);\n  const decisionMatch = raw.match(/\\bDECISION\\s*:\\s*(PASS|REVIEW|REJECT)\\b/i);\n  if (!scoreMatch || !decisionMatch) {\n    throw new Error(\"Could not extract the score or decision. Check the AI output.\");\n  }\n  return {\n    full_name: \"\", email: \"\", phone: \"\", portfolio_url: \"\",\n    score: Number(scoreMatch[1]),\n    decision: decisionMatch[1].toUpperCase(),\n    matched_requirements: cleanText(matchedSection),\n    missing_requirements: cleanText(missingSection),\n    reason: cleanText(reasonSection),\n  };\n}\n\nreturn items.map(item => {\n  const raw = String(item.json.text ?? item.json.output ?? item.json.response ?? \"\");\n  if (!raw.trim()) throw new Error(\"The AI response is empty.\");\n\n  const result = parseResponse(raw);\n  const score = Number(result.score);\n  const decision = String(result.decision).toUpperCase();\n\n  if (!Number.isInteger(score) || score < 0 || score > 100) {\n    throw new Error(\"The AI returned an invalid score.\");\n  }\n  if (![\"PASS\", \"REVIEW\", \"REJECT\"].includes(decision)) {\n    throw new Error(\"The AI returned an invalid decision.\");\n  }\n\n  const docEmail = String(result.email ?? \"\").trim();\n\n  return {\n    json: {\n      ...item.json,\n      full_name: String(result.full_name ?? \"\").trim(),\n      email: isValidEmail(docEmail) ? docEmail : \"\",\n      phone: String(result.phone ?? \"\").trim(),\n      portfolio_url: String(result.portfolio_url ?? \"\").trim(),\n      score,\n      decision,\n      matched_requirements: toStringArray(result.matched_requirements),\n      missing_requirements: toStringArray(result.missing_requirements),\n      reason: String(result.reason ?? \"\"),\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        0
+      ],
+      "id": "4a493fad-9792-4821-861a-e54845756a58",
+      "name": "Text to Json"
+    },
+    {
+      "parameters": {
+        "jsCode": "const emails = $input.all();\nconst output = [];\n\nfunction getHeader(headers, name) {\n  if (!headers) return \"\";\n\n  // Handle headers represented as an array.\n  if (Array.isArray(headers)) {\n    const header = headers.find(\n      h => String(h.name ?? \"\").toLowerCase() === name.toLowerCase()\n    );\n    return String(header?.value ?? \"\");\n  }\n\n  // Handle headers represented as an object.\n  const key = Object.keys(headers).find(\n    k => k.toLowerCase() === name.toLowerCase()\n  );\n\n  return String(key ? headers[key] ?? \"\" : \"\");\n}\n\nfunction extractLinks(text, html) {\n  const links = new Set();\n\n  const hrefPattern = /\\bhref\\s*=\\s*[\"']([^\"']+)[\"']/gi;\n\n  for (const match of String(html).matchAll(hrefPattern)) {\n    const url = match[1].replace(/&amp;/g, \"&\").trim();\n\n    if (/^https?:\\/\\//i.test(url)) {\n      links.add(url);\n    }\n  }\n\n  const urlPattern = /https?:\\/\\/[^\\s<>\"'`]+/gi;\n\n  for (const match of String(text).matchAll(urlPattern)) {\n    const url = match[0].replace(/[.,;!?)}\\]]+$/g, \"\");\n\n    if (url) links.add(url);\n  }\n\n  return [...links];\n}\n\nfor (const email of emails) {\n  const data = email.json ?? {};\n  const headers = data.headers ?? {};\n\n  const subject = String(\n    data.subject ??\n    getHeader(headers, \"subject\") ??\n    \"\"\n  );\n\n  const bodyText = String(\n    data.text ??\n    data.textPlain ??\n    \"\"\n  );\n\n  const bodyHtml = String(\n    data.html ??\n    data.textAsHtml ??\n    \"\"\n  );\n\n  const links = extractLinks(bodyText, bodyHtml);\n  const attachments = email.binary ?? {};\n\n  // ---- ONE FOLDER PER EMAIL -------------------------------------------\n  // The Gmail message id is unique per email, so applicant A's \"Resume.pdf\"\n  // and applicant B's \"Resume.pdf\" can never land on the same storage path.\n  const rawMessageId = String(\n    data.id ?? data.messageId ?? data.message_id ?? data.threadId ?? \"\"\n  ).trim();\n\n  const storageFolder = (\n    rawMessageId || `no-id-${Date.now().toString(36)}-${output.length}`\n  )\n    .replace(/[^A-Za-z0-9._-]/g, \"-\")\n    .slice(0, 80);\n  // ---------------------------------------------------------------------\n\n  for (const [key, file] of Object.entries(attachments)) {\n    output.push({\n      json: {\n        ...data,\n\n        // Normalized email information for later workflow nodes.\n        emailSubject: subject,\n        emailBodyText: bodyText,\n        emailBodyHtml: bodyHtml,\n        emailLinks: links,\n        emailSnippet: String(data.snippet ?? \"\"),\n\n        // Existing attachment metadata.\n        attachmentKey: key,\n        fileName: file.fileName ?? key,\n        mimeType: file.mimeType ?? \"\",\n        fileExtension: file.fileExtension ?? \"\",\n\n        // One per email — used by the upload node and the document-rows node.\n        storageFolder,\n      },\n      binary: {\n        data: file,\n      },\n    });\n  }\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        208
+      ],
+      "id": "13e7fa0d-7e3b-4462-9df2-65e25aa46c88",
+      "name": "Organize Cover Letter and Resume"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "nJj1vVELSbyctqUW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/nJj1vVELSbyctqUW",
+          "cachedResultName": "Convert Files and Get Job Description"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        752,
+        0
+      ],
+      "id": "898019bf-0e08-4716-bf8b-3cf834dcd369",
+      "name": "Convert Files and Get Job Description"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\n// Routing lives in the sub-workflow. Read it directly (same pattern as Build Store Payload reads documents)\nconst route = $('Convert Files and Get Job Description').first().json;\n\nconst routingDecision = route.routing_decision ?? 'missing';\nconst routedJobId = route.job_id ?? null;\n\nif (routingDecision !== 'matched' || !routedJobId) {\n  throw new Error(\n    `Routing did not resolve to a job (routing_decision: ${routingDecision}). ` +\n    `No application was written.`\n  );\n}\n\n// Pull Gmail email metadata (rename to your exact trigger node).\nconst gmail = $('Gmail Trigger').first().json;\n\nfunction gid(o, ...keys) { for (const k of keys) if (o && o[k]) return o[k]; return ''; }\nfunction pickEmail(from) {\n  if (!from) return '';\n  if (typeof from === 'string') return from;\n  if (Array.isArray(from.value) && from.value[0]?.address) return from.value[0].address;\n  return from.address || from.text || '';\n}\n\nconst gmailMessageId = gid(gmail, 'id', 'messageId', 'message_id');\nconst gmailThreadId  = gid(gmail, 'threadId', 'thread_id');\nconst emailSubject   = gid(gmail, 'subject', 'Subject', item.emailSubject);\nconst receivedAt     = gid(gmail, 'date', 'internalDate', item.received_at);\nconst senderEmail    = pickEmail(gmail.from) || item.sender_email || '';\n\nconst fullName  = String(item.full_name ?? '').trim();\nconst phone     = String(item.phone ?? '').trim();\nconst portfolio = String(item.portfolio_url ?? '').trim();\n\n// Aggressive email fallback: LLM > sub-workflow > Gmail sender\nconst llmEmail   = String(item.email ?? '').trim();\nconst routeEmail = String(route.applicant_email ?? route.email ?? '').trim();\nconst email      = llmEmail || routeEmail || senderEmail;\n\n// Documents: adjust field names below to match your sub-workflow output.\nlet documents = [];\nif (Array.isArray(item.documents)) {\n  documents = item.documents.map(d => ({\n    file_name: String(d.file_name ?? d.fileName ?? 'document'),\n    mime_type: String(d.mime_type ?? d.mimeType ?? ''),\n    document_type: String(d.document_type ?? d.documentType ?? 'unknown'),\n    text: String(d.text ?? d.extracted_text ?? d.content ?? ''),\n  }));\n}\n\nif (!email) {\n  throw new Error('Applicant email is missing. Could not find an email in the documents, sub-workflow output, or Gmail sender. Nothing was written.');\n}\n\nreturn [{\n  json: {\n    job_id: routedJobId,\n    applicant_name: fullName,\n    applicant_email: email,\n    applicant_phone: phone,\n    applicant_portfolio: portfolio,\n    gmail_message_id: gmailMessageId,\n    gmail_thread_id: gmailThreadId,\n    email_subject: emailSubject,\n    received_at: receivedAt,\n    status: 'screened',\n    documents,\n    screening: {\n      score: Number(item.score) || 0,\n      decision: String(item.decision ?? 'REVIEW').toUpperCase(),\n      matched_requirements: Array.isArray(item.matched_requirements)\n        ? item.matched_requirements.map((v) => String(v).trim()).filter(Boolean)\n        : [String(item.matched_requirements ?? '')].map((v) => v.trim()).filter(Boolean),\n      missing_requirements: Array.isArray(item.missing_requirements)\n        ? item.missing_requirements.map((v) => String(v).trim()).filter(Boolean)\n        : [String(item.missing_requirements ?? '')].map((v) => v.trim()).filter(Boolean),\n      reason: String(item.reason ?? ''),\n      model_name: 'gemini',\n    },\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        0
+      ],
+      "id": "32839a41-7752-4f15-a9c9-395dbdb955b0",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://YOUR-PROJECT-REF.supabase.co//storage/v1/object/applicant-documents/{{ $json.storageFolder }}/{{ $json.fileName }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        752,
+        384
+      ],
+      "id": "8bb8c6f9-da58-4b1e-966b-010128493d7f",
+      "name": "Upload Files to Bucket",
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "T7tOh2kI2byYeikH",
+          "name": "Supabase Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst documents = $('Convert Files and Get Job Description').first().json.documents ?? [];\nconst organizer = $('Organize Cover Letter and Resume').first().json;\nconst folder = organizer.storageFolder ?? '';\n\n// ---- deployment config ----\n// owner_id is injected by the Config code node (upstream of Organize) and\n// survives because Organize spreads the incoming item: { ...data, ... }.\nconst ownerId = String(organizer.owner_id ?? '').trim();\n\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ownerId)) {\n  throw new Error(\n    `owner_id missing or invalid on the organizer item: \"${ownerId}\". ` +\n    `Is the Config code node connected before \"Organize Cover Letter and Resume\"?`\n  );\n}\n// ---------------------------\n\nfunction typeFromName(name) {\n  const n = String(name ?? '').toLowerCase();\n  if (n.includes('cover')) return 'cover_letter';\n  if (n.includes('resu') || n.includes('reume') || n.includes('cv')) return 'resume';\n  return 'unknown';\n}\n\nreturn [{\n  json: {\n    p_owner_id: ownerId,\n    p_job_id: data.job_id,\n    p_status: data.status ?? 'screened',\n    p_applicant: {\n      full_name: data.applicant_name ?? '',\n      email: data.applicant_email ?? '',\n      phone: data.applicant_phone ?? '',\n      portfolio_url: data.applicant_portfolio ?? '',\n    },\n    p_screening: {\n      score: data.screening?.score ?? 0,\n      decision: data.screening?.decision ?? 'REVIEW',\n      matched_requirements: data.screening?.matched_requirements ?? [],\n      missing_requirements: data.screening?.missing_requirements ?? [],\n      reason: data.screening?.reason ?? '',\n    },\n    p_documents: documents.map((d) => ({\n      document_type: typeFromName(d.file_name),\n      file_name: d.file_name,\n      mime_type: d.mime_type,\n      storage_bucket: 'applicant-documents',\n      storage_path: folder ? `${folder}/${d.file_name}` : d.file_name,\n      extracted_text: d.text,\n    })),\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        0
+      ],
+      "id": "03b6b9ae-ce1f-46a1-834c-0d405bba0fd6",
+      "name": "Build Store Payload"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT-REF.supabase.co/rest/v1/rpc/store_application",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2064,
+        0
+      ],
+      "id": "7b94f0d4-0a12-4c5b-b539-13b23753b1ed",
+      "name": "Store Application (RPC)",
+      "credentials": {
+        "httpTemplatedCustomAuth": {
+          "id": "T7tOh2kI2byYeikH",
+          "name": "Supabase Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Paste the recruiter's user UID here: Supabase -> Authentication -> Users -> copy the UID.\n// Every row this workflow writes is stamped with it, and RLS is owner-scoped, so a wrong\n// value produces rows nobody can see.\nconst ownerId = 'your-owner-id';\n\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ownerId)) {\n  throw new Error(\n    `Set Owner: \"${ownerId}\" is not a UUID. Paste the recruiter's user UID from Supabase -> Authentication -> Users.`\n  );\n}\n\nreturn $input.all().map((item) => {\n  const out = { json: { ...item.json, owner_id: ownerId } };\n  if (item.binary) out.binary = item.binary;\n  return out;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        208
+      ],
+      "id": "591364bc-458d-46ec-b629-163ff49fbd65",
+      "name": "Set Owner"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Text to Json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text to Json": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organize Cover Letter and Resume": {
+      "main": [
+        [
+          {
+            "node": "Upload Files to Bucket",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Convert Files and Get Job Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Files and Get Job Description": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "Build Store Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Store Payload": {
+      "main": [
+        [
+          {
+            "node": "Store Application (RPC)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Owner": {
+      "main": [
+        [
+          {
+            "node": "Organize Cover Letter and Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5b21bc22-f930-4b5f-948f-0f59b739c21c",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "zvSb1B1Q4yAaM0SL",
+  "tags": []
+}
